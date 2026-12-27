@@ -190,6 +190,8 @@ function toArray(value) {
   return [];
 }
 
+const objectKeys = ["hero", "profile"];
+
 // Fill in any section missing from the database with the local default,
 // so a partially saved document never blanks the site.
 export function normalizeContent(value) {
@@ -197,21 +199,21 @@ export function normalizeContent(value) {
   const merged = { ...defaultContent };
   contentKeys.forEach((key) => {
     const next = value[key];
-    if (Array.isArray(next) && next.length > 0) merged[key] = next;
-    else if (!Array.isArray(next) && next && typeof next === "object") {
-      merged[key] = { ...defaultContent[key], ...next };
+    if (objectKeys.includes(key)) {
+      if (next && typeof next === "object" && !Array.isArray(next)) {
+        merged[key] = { ...defaultContent[key], ...next };
+      }
+      return;
     }
+    const list = toArray(next);
+    if (list.length > 0) merged[key] = list;
   });
 
-  if (!merged.hero || typeof merged.hero !== "object" || Array.isArray(merged.hero)) {
-    merged.hero = defaultContent.hero;
-  } else {
-    merged.hero = {
-      ...defaultContent.hero,
-      ...merged.hero,
-      headline: toArray(merged.hero.headline),
-    };
-  }
+  merged.hero = {
+    ...defaultContent.hero,
+    ...merged.hero,
+    headline: toArray(merged.hero.headline),
+  };
   merged.work = toArray(merged.work).map((item) => ({
     ...item,
     stack: toArray(item.stack),
